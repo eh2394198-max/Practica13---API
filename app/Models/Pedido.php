@@ -2,19 +2,18 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Pedido extends Model
 {
-    use HasFactory;
+    // Asegúrate de que 'items' NO esté en esta lista
+    protected $fillable = ['user_id', 'total', 'estado', 'email_enviado_at'];
 
-    protected $fillable = ['user_id', 'items', 'total'];
-
-    protected function casts(): array
-    {
-        return [
-            'items' => 'array', // Transforma el JSON a Array automáticamente
-        ];
+    public function items() {
+        return $this->hasMany(PedidoItem::class);
+    }
+    
+    public function user() {
+        return $this->belongsTo(User::class);
     }
 }

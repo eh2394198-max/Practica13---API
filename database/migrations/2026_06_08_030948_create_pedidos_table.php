@@ -10,9 +10,10 @@ return new class extends Migration
     {
         Schema::create('pedidos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->json('items'); // Guardaremos los productos aquí
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->decimal('total', 10, 2);
+            $table->enum('estado', ['pendiente','procesando','completado','cancelado'])->default('pendiente');
+            $table->timestamp('email_enviado_at')->nullable();
             $table->timestamps();
         });
     }
