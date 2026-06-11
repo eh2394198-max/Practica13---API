@@ -5,6 +5,7 @@ use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\CategoriaController;
+use Illuminate\Support\Facades\Broadcast;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -21,4 +22,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Rutas de Pedidos (Práctica 11)
     Route::post('/pedidos', [PedidoController::class, 'store']);
     Route::get('/pedidos/{pedido}', [PedidoController::class, 'show']);
+
+    Broadcast::routes(['middleware' => ['auth:sanctum']]);
+
+    
 });

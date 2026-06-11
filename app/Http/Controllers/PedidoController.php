@@ -58,9 +58,13 @@ class PedidoController extends Controller
             return $pedido;
         });
 
-        // Enviar correo en segundo plano
+        // Despachar Job en segundo plano
         EnviarConfirmacionPedido::dispatch($pedido)
             ->delay(now()->addSeconds(5));
+
+        // Transmitir evento por WebSockets
+        broadcast(new \App\Events\NuevoPedidoRecibido($pedido))
+            ->toOthers();
 
         return response()->json([
             'success'   => true,

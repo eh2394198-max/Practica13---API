@@ -80,6 +80,16 @@ class ProductoController extends Controller
 
         $producto->update($data);
 
+        // Validar si el stock bajó al límite
+        if ($producto->stock <= 5) {
+            broadcast(
+                new \App\Events\StockBajoAlerta(
+                    $producto,
+                    $producto->stock
+                )
+            );
+        }
+
         return new ProductoResource($producto);
     }
 
