@@ -9,10 +9,20 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Requests\StoreProductoRequest;
 use App\Http\Requests\UpdateProductoRequest;
+use OpenApi\Attributes as OA;
 
 class ProductoController extends Controller
 {
-    // PRÁCTICA 07: Paginación y Filtros
+    #[OA\Get(path: '/api/v1/productos', tags: ['Productos'], summary: 'Listar todos los productos', security: [['bearerAuth' => []]])]
+    #[OA\Parameter(name: 'busqueda', in: 'query', required: false, schema: new OA\Schema(type: 'string'))]
+    #[OA\Parameter(name: 'categoria_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer'))]
+    #[OA\Parameter(name: 'precio_min', in: 'query', required: false, schema: new OA\Schema(type: 'number'))]
+    #[OA\Parameter(name: 'precio_max', in: 'query', required: false, schema: new OA\Schema(type: 'number'))]
+    #[OA\Parameter(name: 'orden', in: 'query', required: false, schema: new OA\Schema(type: 'string'))]
+    #[OA\Parameter(name: 'dir', in: 'query', required: false, schema: new OA\Schema(type: 'string'))]
+    #[OA\Parameter(name: 'por_pagina', in: 'query', required: false, schema: new OA\Schema(type: 'integer'))]
+    #[OA\Response(response: 200, description: 'Lista de productos obtenida correctamente')]
+    #[OA\Response(response: 500, description: 'Error interno del servidor')]
     public function index(Request $request)
     {
         try {
@@ -35,7 +45,27 @@ class ProductoController extends Controller
         }
     }
 
-    // Crear producto
+    #[OA\Post(path: '/api/v1/productos', tags: ['Productos'], summary: 'Crear un nuevo producto', security: [['bearerAuth' => []]])]
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\MediaType(
+            mediaType: 'multipart/form-data',
+            schema: new OA\Schema(
+                required: ['nombre', 'precio', 'stock', 'categoria_id'],
+                properties: [
+                    new OA\Property(property: 'nombre', type: 'string', example: 'Producto Genérico'),
+                    new OA\Property(property: 'descripcion', type: 'string', example: 'Descripción del producto'),
+                    new OA\Property(property: 'precio', type: 'number', example: 99.99),
+                    new OA\Property(property: 'stock', type: 'integer', example: 50),
+                    new OA\Property(property: 'categoria_id', type: 'integer', example: 1),
+                    new OA\Property(property: 'imagen', type: 'string', format: 'binary')
+                ]
+            )
+        )
+    )]
+    #[OA\Response(response: 201, description: 'Producto creado exitosamente')]
+    #[OA\Response(response: 403, description: 'No autorizado')]
+    #[OA\Response(response: 422, description: 'Error de validación')]
     public function store(StoreProductoRequest $request)
     {
         Gate::authorize('crear-producto');
@@ -52,7 +82,10 @@ class ProductoController extends Controller
         return new ProductoResource($producto);
     }
 
-    // Mostrar producto
+    #[OA\Get(path: '/api/v1/productos/{producto}', tags: ['Productos'], summary: 'Obtener un producto específico', security: [['bearerAuth' => []]])]
+    #[OA\Parameter(name: 'producto', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))]
+    #[OA\Response(response: 200, description: 'Detalles del producto')]
+    #[OA\Response(response: 404, description: 'Producto no encontrado')]
     public function show(Producto $producto)
     {
         $producto->load('categoria');
@@ -60,7 +93,24 @@ class ProductoController extends Controller
         return new ProductoResource($producto);
     }
 
-    // Actualizar producto
+    #[OA\Put(path: '/api/v1/productos/{producto}', tags: ['Productos'], summary: 'Actualizar un producto', security: [['bearerAuth' => []]])]
+    #[OA\Parameter(name: 'producto', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))]
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            properties: [
+                new OA\Property(property: 'nombre', type: 'string', example: 'Producto Actualizado'),
+                new OA\Property(property: 'descripcion', type: 'string', example: 'Nueva descripción'),
+                new OA\Property(property: 'precio', type: 'number', example: 149.99),
+                new OA\Property(property: 'stock', type: 'integer', example: 20),
+                new OA\Property(property: 'categoria_id', type: 'integer', example: 2)
+            ]
+        )
+    )]
+    #[OA\Response(response: 200, description: 'Producto actualizado exitosamente')]
+    #[OA\Response(response: 403, description: 'No autorizado')]
+    #[OA\Response(response: 404, description: 'Producto no encontrado')]
+    #[OA\Response(response: 422, description: 'Error de validación')]
     public function update(UpdateProductoRequest $request, Producto $producto)
     {
         Gate::authorize('editar-producto');
@@ -68,19 +118,15 @@ class ProductoController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('imagen')) {
-
-            // Eliminar imagen anterior
             if ($producto->imagen) {
                 Storage::disk('public')->delete($producto->imagen);
             }
-
             $data['imagen'] = $request->file('imagen')
                 ->store('productos', 'public');
         }
 
         $producto->update($data);
 
-        // Validar si el stock bajó al límite
         if ($producto->stock <= 5) {
             broadcast(
                 new \App\Events\StockBajoAlerta(
@@ -93,7 +139,11 @@ class ProductoController extends Controller
         return new ProductoResource($producto);
     }
 
-    // Eliminar producto
+    #[OA\Delete(path: '/api/v1/productos/{producto}', tags: ['Productos'], summary: 'Eliminar un producto', security: [['bearerAuth' => []]])]
+    #[OA\Parameter(name: 'producto', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))]
+    #[OA\Response(response: 200, description: 'Producto eliminado correctamente')]
+    #[OA\Response(response: 403, description: 'No autorizado')]
+    #[OA\Response(response: 404, description: 'Producto no encontrado')]
     public function destroy(Producto $producto)
     {
         Gate::authorize('eliminar-producto');
